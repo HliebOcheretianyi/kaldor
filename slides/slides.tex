@@ -1,0 +1,175 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T2A]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english,ukrainian]{babel}
+\usepackage{amsmath,amssymb,booktabs}
+\usetheme{default}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\graphicspath{{../figures/}}
+\DeclareMathOperator{\sech}{sech}
+\DeclareMathOperator{\tr}{tr}
+\usefonttheme{serif}
+
+\title{Модель ділового циклу Калдора\\ з держвидатками як керуванням}
+\subtitle{Фінальний проєкт з ТСММ}
+\author{Очеретяний Г., Козаченко К., Єрмолов Д.}
+\institute{НаУКМА, 113 «Прикладна математика»}
+\date{2026}
+
+\begin{document}
+
+\begin{frame}
+\titlepage
+\end{frame}
+
+\begin{frame}{Модель}
+\[
+\dot Y=\alpha(I-S+G),\qquad \dot K=I-\delta_KK,\qquad I=I^*+\iota\tanh\tfrac{Y-Y^*}{Y_s}-\beta(K-K^*)
+\]
+Після знерозмірення ($x$ --- дохід, $y$ --- капітал, $g$ --- держвидатки):
+\[
+\boxed{\dot x=a(\tanh x-\sigma x-y+g),\qquad \dot y=\tanh x-\delta y}
+\]
+\[
+a=\frac{\alpha\iota}{\beta Y_s},\quad \sigma=\frac{sY_s}{\iota}<1,\quad \delta=1+\frac{\delta_K}{\beta}
+\]
+\begin{itemize}
+\item 7 параметрів $\to$ 3
+\item поле глобально ліпшицеве $\Rightarrow$ глобальне існування і єдиність
+\item поглинаючий прямокутник $|y|\le1/\delta$, $|x|\le(1+1/\delta+\bar g)/\sigma$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Рівноваги і два режими}
+\[
+J(O)=\begin{pmatrix}a(1-\sigma)&-a\\1&-\delta\end{pmatrix},\quad
+\tr=a(1-\sigma)-\delta,\quad \det=a\bigl(1-\delta(1-\sigma)\bigr)
+\]
+\begin{columns}
+\column{.5\textwidth}
+\textbf{$\delta(1-\sigma)>1$: вила}
+\begin{itemize}
+\item $O$ --- сідло, $E_\pm$ --- стійкі
+\item «бум» і «депресія»
+\end{itemize}
+\textbf{$\delta(1-\sigma)<1$: Хопф}
+\begin{itemize}
+\item $a_H=\dfrac{\delta}{1-\sigma}$
+\item $\dfrac{d\,\mathrm{Re}\lambda}{da}=\dfrac{1-\sigma}{2}>0$
+\end{itemize}
+\column{.5\textwidth}
+\includegraphics[width=\textwidth]{two_param}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Перша ляпуновська величина}
+Квадратичних членів немає ($f$ непарна), $\tanh'''(0)=-2$:
+\[
+\mathrm{Re}\,c_1=-\frac{\delta}{2(1-\sigma)},\qquad
+\ell_1=-\frac12\sqrt{\frac{\delta}{(1-\sigma)\bigl(1-\delta(1-\sigma)\bigr)}}<0
+\]
+\begin{itemize}
+\item біфуркація \textbf{завжди суперкритична} --- народжується стійкий цикл
+\item прогноз амплітуди: $A_x\approx2(1-\sigma)\sqrt{(a-a_H)/\delta}$
+\item базові параметри $\sigma=0{,}5$, $\delta=1{,}2$: $a_H=2{,}4$, $\omega=0{,}980$, $\ell_1=-1{,}225$
+\item формули перевірено в sympy
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Фазові портрети}
+\centering
+\includegraphics[width=.9\textwidth]{phase_hopf}
+\end{frame}
+
+\begin{frame}{Біфуркаційна діаграма і амплітуда}
+\begin{columns}
+\column{.52\textwidth}
+\includegraphics[width=\textwidth]{bif_a}
+\column{.48\textwidth}
+\includegraphics[width=\textwidth]{amplitude}
+\end{columns}
+\small
+Продовження циклу (стрільба) і пряме моделювання збігаються. Нахил $0{,}498$ (теорія $1/2$), при $a=2{,}506$ похибка прогнозу $0{,}77\%$.
+\end{frame}
+
+\begin{frame}{Чисельна частина}
+\begin{columns}
+\column{.5\textwidth}
+\begin{itemize}
+\item власний Дорманд--Прінс 5(4)
+\item продовження: Ньютон (рівноваги), стрільба (цикл)
+\item сепаратриси сідла
+\item спектр Ляпунова: на циклі $(0{,}0007;\,-0{,}259)$
+\end{itemize}
+\small
+\begin{tabular}{rrr}
+\toprule
+$a$ & RK45 & Radau\\\midrule
+3 & 1712 & 6049\\
+300 & 37706 & 62906\\
+3000 & 141764 & 87864\\\bottomrule
+\end{tabular}
+
+Жорсткість --- лише при $a\gtrsim10^3$.
+\column{.5\textwidth}
+\includegraphics[width=\textwidth]{phase_pitch}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Стабілізація держвидатками}
+\begin{columns}
+\column{.4\textwidth}
+\textbf{$g=-k_yy$}: слід не змінюється $\Rightarrow$ цикл лишається.
+
+\medskip
+\textbf{$g=-k_xx$}: якщо
+\[
+k_x>k^*=1-\sigma-\frac{\delta}{a},
+\]
+то $O$ \textbf{глобально} стійка (Бендіксон: $\operatorname{div}f<0$, + Пуанкаре--Бендіксон).
+
+\medskip
+База: $k^*=0{,}1$.
+\column{.6\textwidth}
+\includegraphics[width=\textwidth]{feedback}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Оптимальне керування (ПМП)}
+\[
+J=\tfrac12\int_0^{20}e^{-0{,}05\tau}(x^2+0{,}5g^2)\,d\tau\to\min,\quad|g|\le1,\qquad
+g^*=\operatorname{clip}\Bigl(\frac{a\lambda_1}{c}\Bigr),\ \ \lambda(T)=0
+\]
+\begin{columns}
+\column{.62\textwidth}
+\includegraphics[width=\textwidth]{pmp}
+\column{.38\textwidth}
+\small
+\begin{tabular}{lr}
+\toprule
+$g=0$ & 1,465\\
+$g=-1{,}44x$ & 0,0551\\
+ПМП & 0,0494\\\bottomrule
+\end{tabular}
+
+\medskip
+ПМП на 10\% краще за найкращий пропорційний закон. Найбільша чутливість $J^*$ --- до $a$ ($-0{,}86$).
+\end{columns}
+\end{frame}
+
+\begin{frame}{Висновки}
+\begin{itemize}
+\item 3 параметри, доведено коректність і дисипативність
+\item два режими: вила ($\delta(1-\sigma)>1$) або Хопф при $a_H=\delta/(1-\sigma)$
+\item $\ell_1<0$ завжди --- м'яке народження циклу
+\item числа збігаються з аналітикою (амплітуда $0{,}77\%$, показник $0{,}498$)
+\item антициклічні видатки за доходом стабілізують глобально, за капіталом --- ні
+\item ПМП: $-10\%$ втрат відносно найкращого пропорційного закону
+\end{itemize}
+\bigskip
+\centering Демонстрація: \texttt{python demo.py --a 3 --k 0.5}
+\end{frame}
+
+\end{document}

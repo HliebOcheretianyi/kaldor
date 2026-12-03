@@ -1,0 +1,462 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[T2A]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english,ukrainian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{left=25mm,right=15mm,top=20mm,bottom=20mm}
+\usepackage{indentfirst}
+\usepackage{float}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{setspace}
+\onehalfspacing
+\emergencystretch=3em
+\graphicspath{{../figures/}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Теорема}
+\newtheorem{proposition}{Твердження}
+\newtheorem{lemma}{Лема}
+\theoremstyle{remark}
+\newtheorem{remark}{Зауваження}
+\renewcommand{\proofname}{Доведення}
+\newcommand{\R}{\mathbb{R}}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\sech}{sech}
+\addto\captionsukrainian{\renewcommand{\refname}{Список використаних джерел}}
+
+\begin{document}
+
+\begin{titlepage}
+\begin{center}
+Національний університет «Києво-Могилянська академія»\\
+Факультет інформатики\\
+Кафедра математики
+
+\vspace{40mm}
+
+{\large\bfseries Фінальний дослідницький проєкт\\
+з дисципліни «Теорія систем і математичне моделювання»}
+
+\vspace{12mm}
+
+{\Large\bfseries Модель ділового циклу Калдора з держвидатками як керуванням: біфуркаційний аналіз і стабілізація}
+
+\vspace{40mm}
+
+\begin{flushright}
+Виконали: студенти 4-го року навчання\\
+спеціальності 113 «Прикладна математика»\\
+Очеретяний Глєб\\
+Козаченко Катерина\\
+Єрмолов Дмитро
+\end{flushright}
+
+\vfill
+Київ — 2026
+\end{center}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section*{Вступ}
+\addcontentsline{toc}{section}{Вступ}
+
+Модель Калдора~\cite{Kaldor} пояснює діловий цикл нелінійністю інвестицій: біля рівноваги інвестиції реагують на дохід сильніше, ніж заощадження, а при дуже високому чи низькому доході насичуються. У формі Чанга--Сміта~\cite{ChangSmyth} це двовимірна система для доходу і капіталу, у якій цикл виникає через біфуркацію Андронова--Хопфа~\cite{Lorenz}.
+
+Мета роботи --- пройти для цієї моделі повний цикл: формалізація, доведення коректності, локальні біфуркації (Хопф і вила), чисельний експеримент і синтез фіскальної політики (держвидатки як керування) --- зворотний зв'язок і оптимальне керування за принципом максимуму Понтрягіна~\cite{Pontryagin}.
+
+Усі числа у звіті отримано скриптом \texttt{make\_figures.py} (файл \texttt{figures/results.json}), формули перевірено скриптом \texttt{check\_formulas.py} (sympy) і тестами \texttt{pytest}.
+
+%==============================================================
+\section{Модель і її коректність}
+
+\subsection{Постановка}
+
+Нехай $Y(t)$ --- дохід (випуск), $K(t)$ --- капітал, $G(t)$ --- державні видатки. Приймаємо:
+\begin{enumerate}
+\item дохід змінюється пропорційно до надлишкового попиту: $\dot Y=\alpha\,(I-S+G)$, $\alpha>0$;
+\item $\dot K=I-\delta_K K$, $\delta_K>0$ --- норма амортизації;
+\item інвестиції $I=I^*+\iota\tanh\frac{Y-Y^*}{Y_s}-\beta(K-K^*)$: S-подібна залежність від доходу (насичення на $\pm\iota$) і спадна від капіталу;
+\item заощадження лінійні: $S=S^*+s(Y-Y^*)$;
+\item $(Y^*,K^*)$ --- рівновага при $G=G^*$: $I^*+G^*=S^*$, $I^*=\delta_K K^*$.
+\end{enumerate}
+Тоді
+\begin{equation}\label{eq:dim}
+\begin{aligned}
+\dot Y&=\alpha\Bigl[\iota\tanh\tfrac{Y-Y^*}{Y_s}-\beta(K-K^*)-s(Y-Y^*)+(G-G^*)\Bigr],\\
+\dot K&=\iota\tanh\tfrac{Y-Y^*}{Y_s}-(\beta+\delta_K)(K-K^*).
+\end{aligned}
+\end{equation}
+
+\subsection{Знерозмірення}
+
+Покладемо
+\[
+x=\frac{Y-Y^*}{Y_s},\qquad y=\frac{\beta(K-K^*)}{\iota},\qquad g=\frac{G-G^*}{\iota},\qquad \tau=\beta t .
+\]
+Підстановка в~\eqref{eq:dim} дає
+\begin{equation}\label{eq:model}
+\boxed{\;\dot x=a\,(\tanh x-\sigma x-y+g),\qquad \dot y=\tanh x-\delta y\;}
+\end{equation}
+з трьома безрозмірними параметрами
+\[
+a=\frac{\alpha\iota}{\beta Y_s},\qquad \sigma=\frac{sY_s}{\iota},\qquad \delta=1+\frac{\delta_K}{\beta}>1 .
+\]
+$a$ --- відношення швидкості ринку товарів до швидкості накопичення капіталу; $\sigma$ --- відношення схильності до заощаджень до нахилу інвестицій у рівновазі (умова Калдора: $\sigma<1$); $\delta$ --- нормована швидкість «затухання» капіталу. Сім розмірних параметрів ($\alpha,\iota,Y_s,s,\beta,\delta_K$ і масштаб часу) звелись до трьох. Базові значення: $a=3$, $\sigma=0{,}5$, $\delta=1{,}2$.
+
+Система~\eqref{eq:model} непарна: $f(-z)=-f(z)$ при $g=0$. Тому всі біфуркації симетричні відносно початку координат.
+
+\subsection{Коректність}
+
+\begin{proposition}
+При кусково-неперервному обмеженому $g(t)$, $|g|\le\bar g$, задача Коші для~\eqref{eq:model} має єдиний розв'язок на $[0,\infty)$.
+\end{proposition}
+\begin{proof}
+$|\tanh' x|=\sech^2x\le1$, тому права частина глобально ліпшицева за $(x,y)$ зі сталою $L\le\max\{a(2+\sigma),\,1+\delta\}$. Теорема Пікара дає існування та єдиність, глобальна ліпшицевість виключає вибух за скінченний час.
+\end{proof}
+
+Додатна інваріантність квадранта тут не потрібна: $x,y$ --- відхилення і можуть бути від'ємними. Замість неї доводимо дисипативність.
+
+\begin{theorem}[дисипативність]\label{th:diss}
+Прямокутник
+\[
+D_\varepsilon=\Bigl\{|y|\le\tfrac1\delta+\varepsilon,\ \ |x|\le\tfrac{1+1/\delta+\bar g}{\sigma}+\varepsilon\Bigr\}
+\]
+є поглинаючою множиною: кожна траєкторія потрапляє в $D_\varepsilon$ за скінченний час і більше не виходить.
+\end{theorem}
+\begin{proof}
+Для $V_2=y^2/2$: $\dot V_2=y\tanh x-\delta y^2\le|y|(1-\delta|y|)$. Якщо $|y|>1/\delta+\varepsilon$, то $\dot V_2\le-\delta\varepsilon|y|<-\delta\varepsilon/\delta=-\varepsilon$, тобто $|y|$ спадає зі швидкістю, не меншою за сталу, і за скінченний час стає $\le1/\delta+\varepsilon$; з цієї смуги траєкторія не виходить, бо на її межі $\dot V_2<0$.
+
+Далі в смузі $|y|\le1/\delta+\varepsilon$ для $V_1=x^2/2$:
+\[
+\dot V_1=a\bigl(x\tanh x-\sigma x^2-xy+xg\bigr)\le a|x|\bigl(1+\tfrac1\delta+\varepsilon+\bar g-\sigma|x|\bigr),
+\]
+що від'ємне і відокремлене від нуля при $|x|>(1+1/\delta+\bar g)/\sigma+\varepsilon$ (після зменшення $\varepsilon$ у першому кроці). Аналогічно $|x|$ потрапляє в потрібний відрізок за скінченний час.
+\end{proof}
+
+Отже, необмеженого зростання немає, і за теоремою Пуанкаре--Бендіксона кожна $\omega$-гранична множина --- рівновага, цикл або контур із рівноваг і траєкторій, що їх з'єднують.
+
+%==============================================================
+\section{Рівноваги і локальні біфуркації}
+
+\subsection{Рівноваги}
+
+При $g=0$ з $\dot y=0$ маємо $y=\tanh x/\delta$, і з $\dot x=0$:
+\begin{equation}\label{eq:eq}
+\Bigl(1-\frac1\delta\Bigr)\tanh x=\sigma x .
+\end{equation}
+Завжди є $O=(0,0)$. Оскільки $\tanh x/x$ спадає від 1 до 0 на $(0,\infty)$, рівняння~\eqref{eq:eq} має ненульові корені $\pm x^*$ тоді й лише тоді, коли
+\[
+\sigma<\sigma_P=1-\frac1\delta \iff \delta(1-\sigma)>1 .
+\]
+Тоді є ще дві рівноваги $E_\pm=(\pm x^*,\pm\tanh x^*/\delta)$.
+
+\subsection{Лінеаризація}
+
+\[
+J(x,y)=\begin{pmatrix}a(\sech^2x-\sigma)&-a\\ \sech^2x&-\delta\end{pmatrix},\qquad
+J(O)=\begin{pmatrix}a(1-\sigma)&-a\\ 1&-\delta\end{pmatrix},
+\]
+\[
+\tr J(O)=a(1-\sigma)-\delta,\qquad \det J(O)=a\bigl(1-\delta(1-\sigma)\bigr).
+\]
+За критерієм Рауса--Гурвіца для $\lambda^2-\tr J\,\lambda+\det J=0$ точка $O$ асимптотично стійка тоді й лише тоді, коли $\tr J<0$, $\det J>0$. Маємо два режими.
+
+\paragraph{Режим вил: $\delta(1-\sigma)>1$.} $\det J(O)<0$ --- $O$ сідло. Для $E_\pm$, позначивши $h=\sech^2x^*$:
+\[
+\tr J(E_\pm)=a(h-\sigma)-\delta,\qquad \det J(E_\pm)=a\bigl(\delta\sigma-h(\delta-1)\bigr).
+\]
+З~\eqref{eq:eq} $\sigma\delta/(\delta-1)=\tanh x^*/x^*$, а $\tanh x/x>\sech^2x$ при $x\ne0$, тому $\det J(E_\pm)>0$: $E_\pm$ ніколи не сідла. Вони стійкі при $h\le\sigma$ або $a<\delta/(h-\sigma)$.
+
+При $\sigma=\sigma_P$ власне значення $\det J(O)=0$ і від $O$ відгалужуються $E_\pm$ --- біфуркація «вила» (симетрична через непарність $f$). Вона суперкритична: при $\sigma<\sigma_P$ нові рівноваги існують і стійкі (для малих $a$), а $O$ стає сідлом. Економічно --- дві стійкі рівноваги: «бум» і «депресія», а вибір між ними визначає сепаратриса сідла $O$.
+
+\paragraph{Режим Хопфа: $\delta(1-\sigma)<1$.} Тоді $O$ --- єдина рівновага і $\det J(O)>0$. Стійкість визначає знак сліду:
+\[
+a<a_H=\frac{\delta}{1-\sigma}\ \Rightarrow\ O\ \text{стійка};\qquad a>a_H\ \Rightarrow\ O\ \text{нестійка}.
+\]
+При $a=a_H$ корені $\lambda_{1,2}=\pm i\omega$,
+\[
+\omega^2=\det J(O)\big|_{a_H}=\frac{\delta\bigl(1-\delta(1-\sigma)\bigr)}{1-\sigma}.
+\]
+Трансверсальність:
+\[
+\frac{d}{da}\operatorname{Re}\lambda\Big|_{a_H}=\frac{1-\sigma}{2}>0 .
+\]
+Межі двох режимів перетинаються в точці $(\sigma,a)=(1-1/\delta,\ \delta^2)$, де $J(O)$ має подвійний нуль --- точка Богданова--Такенса (рис.~\ref{fig:two}).
+
+Для базових параметрів: $a_H=2{,}4$, $\omega=0{,}9798$, період $2\pi/\omega=6{,}413$.
+
+\subsection{Перша ляпуновська величина}
+
+Скористаємось формулою Кузнєцова~\cite{Kuznetsov}. Нехай $J(O)q=i\omega q$, $J(O)^\top p=-i\omega p$, $\langle p,q\rangle=\bar p^\top q=1$. Через непарність $f$ квадратичні члени $B$ дорівнюють нулю, і
+\[
+c_1=\frac12\langle p,C(q,q,\bar q)\rangle,\qquad \ell_1=\frac{\operatorname{Re}c_1}{\omega},
+\]
+де $C$ --- третя похідна. Оскільки $\tanh'''(0)=-2$, то $C(q,q,\bar q)=-2|q_1|^2q_1\,(a_H,\,1)^\top$.
+
+Позначимо $b=1-\sigma$. Тоді $a_H b=\delta$ і
+\[
+q=\begin{pmatrix}1\\ b(\delta-i\omega)/\delta\end{pmatrix},\qquad
+p=\frac{1}{2(1-b\delta-ib\omega)}\begin{pmatrix}1\\ -(\delta+i\omega)\end{pmatrix}.
+\]
+Нормування перевіряється безпосередньо з тотожності $b\omega^2=\delta(1-b\delta)$. Далі
+\[
+\langle p,C\rangle=-\frac{\delta(1-b)+ib\omega}{b\,(1-b\delta+ib\omega)},
+\]
+і, домноживши на спряжений знаменник та знову використавши $b\omega^2=\delta(1-b\delta)$, отримуємо $\operatorname{Re}\langle p,C\rangle=-\delta/b$. Отже
+\begin{equation}\label{eq:l1}
+\boxed{\operatorname{Re}c_1=-\frac{\delta}{2(1-\sigma)},\qquad
+\ell_1=-\frac12\sqrt{\frac{\delta}{(1-\sigma)\bigl(1-\delta(1-\sigma)\bigr)}}<0 .}
+\end{equation}
+
+\begin{theorem}
+У режимі $\delta(1-\sigma)<1$ при $a=a_H$ відбувається суперкритична біфуркація Андронова--Хопфа: при $a>a_H$ (близьких до $a_H$) від $O$ народжується єдиний орбітально стійкий граничний цикл.
+\end{theorem}
+\begin{proof}
+Пара $\pm i\omega$, $\omega>0$, трансверсальність виконана, $\ell_1<0$ за~\eqref{eq:l1}. Теорема Андронова--Хопфа~\cite{Kuznetsov,GH}.
+\end{proof}
+
+З нормальної форми $\dot w=(\mu+i\omega)w+c_1w|w|^2$, $\mu=\frac{1-\sigma}{2}(a-a_H)$, радіус циклу $|w|^2=-\mu/\operatorname{Re}c_1$, а $x=2\operatorname{Re}(wq_1)$. Звідси прогноз амплітуди
+\begin{equation}\label{eq:amp}
+A_x\approx 2(1-\sigma)\sqrt{\frac{a-a_H}{\delta}} .
+\end{equation}
+Для базових параметрів $\operatorname{Re}c_1=-1{,}2$, $\ell_1=-1{,}2247$.
+
+Формули~\eqref{eq:l1} перевірено в sympy у п'яти випадкових точках $(\sigma,\delta)$ --- збіг до шостого знака.
+
+Економічна інтерпретація: якщо ринок товарів підлаштовується досить швидко ($a>a_H$), рівновага втрачає стійкість, але амплітуда коливань обмежена насиченням інвестицій --- маємо самопідтримний діловий цикл. Те, що біфуркація суперкритична, означає «м'який» перехід: амплітуда росте як $\sqrt{a-a_H}$, без стрибка.
+
+%==============================================================
+\section{Чисельний експеримент}
+
+\subsection{Програмна реалізація}
+
+Код --- Python (NumPy, SciPy, Matplotlib), пакет \texttt{kaldor}:
+\begin{itemize}
+\item \texttt{ode.py} --- власний адаптивний метод Дорманда--Прінса 5(4)~\cite{DP} з FSAL і керуванням кроку $h\leftarrow h\cdot\min(5,\max(0.2,\,0.9\,\mathrm{err}^{-1/5}))$;
+\item \texttt{branches.py} --- продовження рівноваги методом Ньютона з лінійним передиктором; продовження циклу методом стрільби: переріз $x=0$, невідомі $(y_0,T)$, $\varphi_T(0,y_0)=(0,y_0)$, Ньютон із різницевим якобіаном; пряме моделювання з відкиданням перехідного процесу і пошуком екстремумів за зміною знаку першої різниці;
+\item \texttt{lyap.py} --- спектр Ляпунова методом Беннетіна~\cite{Benettin}: варіаційні рівняння, ортогоналізація Грама--Шмідта кожну одиницю часу;
+\item \texttt{control.py} --- зворотний зв'язок і крайова задача ПМП (\texttt{solve\_bvp}).
+\end{itemize}
+Власний інтегратор звірено з точним розв'язком гармонічного осцилятора (похибка $<10^{-8}$) і з DOP853 для~\eqref{eq:model}. Усього 10 тестів.
+
+\subsection{Фазові портрети}
+
+\begin{figure}[H]
+\centering\includegraphics[width=\textwidth]{phase_hopf}
+\caption{Режим Хопфа ($\sigma=0{,}5$, $\delta=1{,}2$). Сірим --- лінії струму, синім і помаранчевим --- нуль-ізокліни $y=\tanh x-\sigma x$ і $y=\tanh x/\delta$.}
+\label{fig:phase}
+\end{figure}
+
+При $a=2<a_H$ траєкторії закручуються до стійкого фокуса. При $a=3$ і зовнішня, і внутрішня траєкторії прямують до одного граничного циклу ($x_{\max}=0{,}677$, період $T=5{,}620$).
+
+\begin{figure}[H]
+\centering\includegraphics[width=.62\textwidth]{phase_pitch}
+\caption{Режим вил ($\sigma=0{,}2$, $\delta=1{,}5$, $a=1$): сідло $O$, стійкі вузли $E_\pm=(\pm1{,}512;\ \pm0{,}605)$, сепаратриси сідла.}
+\label{fig:pitch}
+\end{figure}
+
+Власні значення сідла: $-0{,}918$ і $0{,}218$. Стійка сепаратриса (отримана інтегруванням у зворотному часі від $\pm10^{-5}v_s$) ділить площину на басейни притягання $E_+$ і $E_-$, нестійкі сепаратриси йдуть уздовж ізокліни $\dot y=0$ у вузли.
+
+\subsection{Біфуркаційні діаграми}
+
+\begin{figure}[H]
+\centering\includegraphics[width=.75\textwidth]{bif_a}
+\caption{Діаграма за $a$: продовження рівноваги і циклу (лінії) та екстремуми $x$ з прямого моделювання на $[1000,1200]$ (точки).}
+\label{fig:bif}
+\end{figure}
+
+Обидва способи дають одну криву. Період циклу, знайдений стрільбою при $a=a_H+10^{-3}$, дорівнює $6{,}411$ проти теоретичних $2\pi/\omega=6{,}413$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.49\textwidth]{amplitude}\hfill
+\includegraphics[width=.49\textwidth]{bif_sigma}
+\caption{Ліворуч: амплітуда циклу та прогноз~\eqref{eq:amp}. Праворуч: вила за $\sigma$ ($\sigma_P=1/3$).}
+\label{fig:amp}
+\end{figure}
+
+Нахил у логарифмічному масштабі при $a-a_H<0{,}2$ дорівнює $0{,}498$ (теорія $1/2$). При $a=2{,}506$ чисельна амплітуда $0{,}2946$, прогноз $0{,}2968$, відносна похибка $0{,}77\%$. Далі від $a_H$ прогноз завищує амплітуду, бо нормальна форма враховує лише кубічний член $\tanh$.
+
+\begin{figure}[H]
+\centering\includegraphics[width=.62\textwidth]{two_param}
+\caption{Двопараметрична діаграма $(\sigma,a)$ при $\delta=1{,}5$.}
+\label{fig:two}
+\end{figure}
+
+\subsection{Жорсткість}
+
+При великих $a$ дохід змінюється набагато швидше за капітал і цикл стає релаксаційним (рис.~\ref{fig:relax}). Відношення модулів власних значень якобіана на траєкторії росте приблизно як $a$. Порівняння (інтервал $[0,50]$, $\mathrm{rtol}=10^{-6}$):
+
+\begin{table}[H]
+\centering
+\begin{tabular}{rrrrrr}
+\toprule
+$a$ & $|\lambda|_{\max}/|\lambda|_{\min}$ & DP5(4) власний & RK45 & Radau & $\|\Delta\|_\infty$ RK45--Radau\\
+\midrule
+3 & --- & 1723 & 1712 & 6049 & $2{,}1\cdot10^{-6}$\\
+30 & 14 & 10933 & 10904 & 30203 & $2{,}2\cdot10^{-5}$\\
+300 & 182 & 38173 & 37706 & 62906 & $2{,}8\cdot10^{-5}$\\
+1000 & 620 & 71467 & 71138 & 77585 & $2{,}6\cdot10^{-5}$\\
+3000 & 1870 & 141625 & 141764 & 87864 & $2{,}6\cdot10^{-5}$\\
+\bottomrule
+\end{tabular}
+\caption{Кількість обчислень правої частини. Для $a=3$ власні значення комплексні, відношення не рахувалось.}
+\end{table}
+
+Власна реалізація витрачає стільки ж обчислень, скільки RK45 зі SciPy. Неявний метод Radau IIA стає вигіднішим лише з $a\approx1000$--$3000$. Для робочого діапазону $a\le10$ явний метод кращий, тому всі розрахунки в роботі --- явні.
+
+\begin{figure}[H]
+\centering\includegraphics[width=\textwidth]{relax}
+\caption{Релаксаційний цикл при $a=100$.}
+\label{fig:relax}
+\end{figure}
+
+\subsection{Спектр Ляпунова}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Режим & $(\Lambda_1,\Lambda_2)$ & $\Lambda_1+\Lambda_2$ \\
+\midrule
+$a=2$, фокус & $(-0{,}0998;\ -0{,}1002)$ & $-0{,}200=\tr J(O)$\\
+$a=3$, цикл & $(0{,}0007;\ -0{,}2585)$ & $-0{,}258$\\
+$a=3$, $g=-x$ & $(-1{,}350;\ -1{,}350)$ & $-2{,}700=\tr J(O)$\\
+$a=3$, $g=-y$ & $(0{,}0002;\ -0{,}2657)$ & $-0{,}266$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Для фокуса показники збігаються з $\operatorname{Re}\lambda=\tr J/2$. На циклі один показник нульовий (з точністю до $10^{-3}$), другий від'ємний --- стійкий граничний цикл, хаосу немає (у двовимірній автономній системі його й не може бути). Сума показників дорівнює середній дивергенції поля вздовж траєкторії, що є додатковою перевіркою коду.
+
+%==============================================================
+\section{Керування держвидатками}
+
+\subsection{Стабілізуючий зворотний зв'язок}
+
+Розглянемо два правила: антициклічне за доходом $g=-k_xx$ і за капіталом $g=-k_yy$. Лінеаризація в $O$:
+\[
+g=-k_xx:\ \ \tr=a(1-\sigma-k_x)-\delta,\ \ \det=a\bigl(1-\delta(1-\sigma-k_x)\bigr);
+\]
+\[
+g=-k_yy:\ \ \tr=a(1-\sigma)-\delta,\ \ \det=a\bigl(1+k_y-\delta(1-\sigma)\bigr).
+\]
+
+\begin{proposition}
+Зворотний зв'язок за капіталом не змінює сліду, тому при $a>a_H$ жодне $k_y\ge0$ не стабілізує $O$.
+\end{proposition}
+
+\begin{theorem}[глобальна стабілізація]
+Нехай $\delta(1-\sigma)<1$, $k_x\ge0$ і
+\[
+k_x>k^*=1-\sigma-\frac{\delta}{a}.
+\]
+Тоді при $g=-k_xx$ рівновага $O$ глобально асимптотично стійка.
+\end{theorem}
+\begin{proof}
+1) Дивергенція поля:
+\[
+\operatorname{div}f=a(\sech^2x-\sigma-k_x)-\delta\le a(1-\sigma-k_x)-\delta<0 .
+\]
+За критерієм Бендіксона замкнених орбіт немає.
+
+2) Рівноваги: $(1-1/\delta)\tanh x=(\sigma+k_x)x$. Оскільки $1-1/\delta<\sigma\le\sigma+k_x$, а $\tanh x/x<1$ при $x\ne0$, розв'язок лише $x=0$.
+
+3) $\tr J(O)=a(1-\sigma-k_x)-\delta<0$, $\det J(O)>0$ --- $O$ локально асимптотично стійка.
+
+4) Траєкторії обмежені (теорема~\ref{th:diss}, вона залишається вірною, бо $-k_xx$ лише підсилює стискання по $x$). За Пуанкаре--Бендіксоном $\omega$-гранична множина --- $O$, цикл або гомоклінічна петля через $O$. Циклів немає, а петля до стійкої рівноваги неможлива. Отже $\omega(z_0)=\{O\}$ для всіх $z_0$.
+\end{proof}
+
+Цікаво, що глобальна умова збігається з локальною. Для базових параметрів $k^*=0{,}1$.
+
+\begin{figure}[H]
+\centering\includegraphics[width=\textwidth]{feedback}
+\caption{Ліворуч: $g=-k_xx$ гасить цикл при $k_x>k^*=0{,}1$. Праворуч: $g=-k_yy$ лише змінює частоту, цикл зберігається.}
+\label{fig:fb}
+\end{figure}
+
+\subsection{Оптимальне керування}
+
+Початковий стан --- точка циклу при $a=3$ з максимальним $x$: $z_0=(0{,}678;\ 0{,}251)$. Мінімізуємо дисконтовані втрати від відхилення доходу та витрати бюджету:
+\[
+J=\frac12\int_0^T e^{-r\tau}\bigl(x^2+c\,g^2\bigr)\,d\tau\to\min,\qquad |g|\le\bar g,
+\]
+$T=20$, $r=0{,}05$, $c=0{,}5$, $\bar g=1$. Кінцевий стан вільний.
+
+Гамільтоніан у поточних цінах (максимізуємо $-J$):
+\[
+H=-\tfrac12(x^2+cg^2)+\lambda_1a(\tanh x-\sigma x-y+g)+\lambda_2(\tanh x-\delta y).
+\]
+Спряжена система $\dot\lambda=r\lambda-\partial H/\partial z$:
+\[
+\dot\lambda_1=r\lambda_1+x-a\lambda_1(\sech^2x-\sigma)-\lambda_2\sech^2x,\qquad
+\dot\lambda_2=r\lambda_2+a\lambda_1+\delta\lambda_2 .
+\]
+Умови трансверсальності: $\lambda_1(T)=\lambda_2(T)=0$. $H$ строго угнута за $g$, тому з $\partial H/\partial g=-cg+a\lambda_1=0$
+\[
+g^*(\tau)=\operatorname{clip}\Bigl(\frac{a\lambda_1(\tau)}{c},\ -\bar g,\ \bar g\Bigr).
+\]
+Двоточкову крайову задачу для $(x,y,\lambda_1,\lambda_2)$ розв'язано колокацією Лобатто IIIa (\texttt{solve\_bvp}, допуск $10^{-6}$, 453 вузли). Початкове наближення --- траєкторія із $g=-x$.
+
+\begin{figure}[H]
+\centering\includegraphics[width=\textwidth]{pmp}
+\caption{Без керування, найкращий пропорційний зв'язок і оптимальне керування (ПМП); праворуч --- спряжені змінні.}
+\label{fig:pmp}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lc}
+\toprule
+Політика & $J$\\
+\midrule
+$g=0$ & 1,4645\\
+найкраще $g=-kx$, $|g|\le1$ ($k=1{,}44$) & 0,05506\\
+ПМП & 0,04935\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Оптимальне керування на $10{,}4\%$ краще за найкращий пропорційний закон. Різниця в тому, що оптимальна політика на початку діє і на $x$, і на $y$ (через $\lambda_2$): вона спрямовує траєкторію одразу до $O$, без перерегулювання (рис.~\ref{fig:pmp_phase}). Обмеження $|g|\le1$ не стає активним ($|g^*|_{\max}\approx0{,}93$).
+
+\begin{figure}[H]
+\centering\includegraphics[width=.5\textwidth]{pmp_phase}
+\caption{Фазові траєкторії: сірим --- цикл, синім --- $g=-1{,}44x$, червоним --- ПМП.}
+\label{fig:pmp_phase}
+\end{figure}
+
+\paragraph{Чутливість.} Логарифмічні чутливості $\frac{\partial\ln J^*}{\partial\ln\theta}$ (центральні різниці, $\pm1\%$): $a$: $-0{,}86$; $\sigma$: $-0{,}31$; $\delta$: $-0{,}14$. Найсильніше на результат впливає швидкість підлаштування ринку: при швидшому ринку керування діє ефективніше, бо $g$ входить у рівняння з множником $a$. Похибка в $\delta$ на 10\% змінить $J^*$ лише на ${\approx}1{,}4\%$.
+
+%==============================================================
+\section*{Висновки}
+\addcontentsline{toc}{section}{Висновки}
+
+\begin{enumerate}
+\item Модель Калдора зведено до трьох параметрів $(a,\sigma,\delta)$, доведено глобальну коректність і дисипативність.
+\item Знайдено два режими: при $\delta(1-\sigma)>1$ --- вила і дві стійкі рівноваги; при $\delta(1-\sigma)<1$ --- біфуркація Хопфа при $a_H=\delta/(1-\sigma)$. Перша ляпуновська величина $\ell_1=-\frac12\sqrt{\delta/((1-\sigma)(1-\delta(1-\sigma)))}$ завжди від'ємна, тобто біфуркація суперкритична.
+\item Чисельні результати збігаються з аналітикою: амплітуда циклу --- з похибкою $0{,}77\%$, показник $0{,}498$ проти $1/2$, період --- до $3\cdot10^{-4}$.
+\item Система стає жорсткою лише при $a\gtrsim10^3$.
+\item Антициклічні видатки за доходом стабілізують економіку глобально при $k>1-\sigma-\delta/a$; правило за капіталом цикл не прибирає. Оптимальна за Понтрягіним політика дає на $10\%$ менші втрати за найкращий пропорційний закон.
+\end{enumerate}
+
+Обмеження: лінійні заощадження, детермінована модель без запізнення в інвестиціях. Природні продовження --- модель Калдора--Калецького із запізненням і стохастичні шоки.
+
+\begin{thebibliography}{9}
+\bibitem{Kaldor} Kaldor N. A model of the trade cycle // The Economic Journal. 1940. Vol.~50. P.~78--92.
+\bibitem{ChangSmyth} Chang W.W., Smyth D.J. The existence and persistence of cycles in a non-linear model: Kaldor's 1940 model re-examined // Review of Economic Studies. 1971. Vol.~38, №1. P.~37--44.
+\bibitem{Lorenz} Lorenz H.-W. Nonlinear Dynamical Economics and Chaotic Motion. 2nd ed. Berlin: Springer, 1993.
+\bibitem{Kuznetsov} Kuznetsov Yu.A. Elements of Applied Bifurcation Theory. 3rd ed. New York: Springer, 2004.
+\bibitem{GH} Guckenheimer J., Holmes P. Nonlinear Oscillations, Dynamical Systems, and Bifurcations of Vector Fields. New York: Springer, 1983.
+\bibitem{Pontryagin} Понтрягин Л.С., Болтянский В.Г., Гамкрелидзе Р.В., Мищенко Е.Ф. Математическая теория оптимальных процессов. М.: Физматгиз, 1961.
+\bibitem{DP} Dormand J.R., Prince P.J. A family of embedded Runge--Kutta formulae // J. Comput. Appl. Math. 1980. Vol.~6, №1. P.~19--26.
+\bibitem{HW} Hairer E., Wanner G. Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems. 2nd ed. Berlin: Springer, 1996.
+\bibitem{Benettin} Benettin G., Galgani L., Giorgilli A., Strelcyn J.-M. Lyapunov characteristic exponents for smooth dynamical systems and for Hamiltonian systems // Meccanica. 1980. Vol.~15. P.~9--20.
+\end{thebibliography}
+
+\end{document}
